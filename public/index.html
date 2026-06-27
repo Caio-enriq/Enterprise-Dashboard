@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SOSdocs EnterpriseGov Document Intelligence Platform — Dashboard de gestão e análise documental corporativo.">
+  <meta name="theme-color" content="#02041e">
+  <title>SOSdocs — Document Intelligence Platform</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ────────────────────────────────────────────────────────────────
+     HEADER
+──────────────────────────────────────────────────────────────── -->
+<header class="app-header" role="banner">
+  <!-- Logo -->
+  <a class="header-logo" href="#" onclick="Router.navigate('dashboard')" aria-label="SOSdocs Home">
+    <img src="/logo.png" alt="SOSdocs Logo">
+  </a>
+
+  <!-- Search -->
+  <div class="header-search" role="search">
+    <span class="header-search-icon" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+    <input id="headerSearch" type="search" placeholder="Buscar documentos, caixas, clientes, CPF…" aria-label="Busca global">
+  </div>
+
+  <!-- Actions -->
+  <div class="header-actions">
+    <!-- Data Source Toggle -->
+    <div class="header-source-toggle" style="display:flex;align-items:center;background:rgba(255,255,255,0.08);border-radius:20px;padding:4px;gap:4px;margin-right:8px;border:1px solid rgba(255,255,255,0.1);">
+      <button class="btn-sm source-btn active" id="btnSourceSheet" onclick="toggleDataSource('sheet')" style="border-radius:16px;background:var(--primary-blue);color:white;border:none;font-size:11px;padding:4px 10px;font-weight:600;cursor:pointer;transition:all 0.2s;">Planilha</button>
+      <button class="btn-sm source-btn" id="btnSourceAI" onclick="toggleDataSource('ai')" style="border-radius:16px;background:transparent;color:rgba(255,255,255,0.7);border:none;font-size:11px;padding:4px 10px;font-weight:600;cursor:pointer;transition:all 0.2s;">IA Validada</button>
+    </div>
+
+    <div class="header-sync-badge" title="Última sincronização">
+      <span class="sync-dot"></span>
+      <span id="lastSyncTime">Sincronizado</span>
+    </div>
+
+    <button id="themeToggle" class="btn-icon" onclick="Theme.toggle()" title="Alternar tema" aria-label="Alternar tema claro/escuro">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+
+    <button class="btn-icon" onclick="Sidebar.toggle()" title="Recolher sidebar" aria-label="Toggle sidebar">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+
+    <button class="btn-icon" onclick="startSync()" title="Sincronizar" aria-label="Sincronizar dados">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </button>
+
+    <div class="user-avatar" title="caio.santos@enterprisegov.gov.br" role="button" tabindex="0">CS</div>
+  </div>
+</header>
+
+<!-- ────────────────────────────────────────────────────────────────
+     APP SHELL
+──────────────────────────────────────────────────────────────── -->
+<div class="app-shell">
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+  <nav id="sidebar" class="app-sidebar" aria-label="Navegação principal">
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Principal</div>
+
+      <button class="sidebar-nav-item active" data-page="dashboard" id="nav-dashboard" aria-label="Dashboard">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+
+      <button class="sidebar-nav-item" data-page="caixas" id="nav-caixas" aria-label="Caixas">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <span class="nav-label">Caixas</span>
+      </button>
+
+      <button class="sidebar-nav-item" data-page="documentos" id="nav-documentos" aria-label="Documentos">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </span>
+        <span class="nav-label">Documentos</span>
+      </button>
+
+      <button class="sidebar-nav-item" data-page="arquivos" id="nav-arquivos" aria-label="Arquivos">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="nav-label">Arquivos</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Análise</div>
+
+      <button class="sidebar-nav-item" data-page="analytics" id="nav-analytics" aria-label="Analytics">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </span>
+        <span class="nav-label">Analytics</span>
+      </button>
+
+      <button class="sidebar-nav-item" data-page="ai" id="nav-ai" aria-label="IA Assistant">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+        </span>
+        <span class="nav-label">IA Assistant</span>
+        <span class="nav-badge">AI</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Sistema</div>
+
+      <button class="sidebar-nav-item" data-page="search" id="nav-search" aria-label="Busca">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <span class="nav-label">Busca Global</span>
+      </button>
+
+      <button class="sidebar-nav-item" data-page="logs" id="nav-logs" aria-label="Logs">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </span>
+        <span class="nav-label">Logs do Sistema</span>
+        <span class="nav-badge">3</span>
+      </button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="sidebar-nav-item" onclick="toast('Configurações em desenvolvimento','info')">
+        <span class="nav-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="nav-label">Configurações</span>
+      </button>
+      <div style="padding:8px 12px;font-size:10px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden">
+        <span class="nav-label">v1.0.0 · SOSdocs © 2026</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── MAIN ────────────────────────────────────────────────── -->
+  <main id="mainContent" class="app-main" role="main">
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: DASHBOARD
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-dashboard" class="page active" aria-label="Dashboard">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Início</span><span class="breadcrumb-sep">/</span><span>Dashboard</span></div>
+          <h1 class="page-title">Document Intelligence Dashboard</h1>
+          <p class="page-subtitle">Visão geral da plataforma — dados atualizados em tempo real via cache</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="toast('Exportando relatório…','info')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="startSync()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Sincronizar
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="kpiGrid" class="kpi-grid" aria-label="Indicadores chave"></div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Documentos por Departamento</div>
+              <div class="chart-subtitle">Distribuição por área organizacional</div>
+            </div>
+          </div>
+          <div class="chart-body"><canvas id="chartDept"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Distribuição por Status</div>
+              <div class="chart-subtitle">Status atual dos documentos</div>
+            </div>
+          </div>
+          <div class="chart-body"><canvas id="chartStatus"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Documentos por Cidade</div>
+              <div class="chart-subtitle">Concentração geográfica</div>
+            </div>
+          </div>
+          <div class="chart-body"><canvas id="chartCidade"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Evolução Anual</div>
+              <div class="chart-subtitle">Volume de documentos por ano</div>
+            </div>
+          </div>
+          <div class="chart-body"><canvas id="chartAno"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="table-card">
+        <div class="table-toolbar">
+          <span class="table-toolbar-title">Atividade Recente</span>
+          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('documentos')">Ver todos →</button>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" aria-label="Documentos recentes">
+            <thead>
+              <tr>
+                <th>SOS ID</th><th>Cliente</th><th>Status</th><th>Departamento</th><th>Etapa</th>
+              </tr>
+            </thead>
+            <tbody id="recentActivity"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: CAIXAS
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-caixas" class="page" aria-label="Caixas documentais">
+
+      <!-- List view (shown by default) -->
+      <div id="caixasListView">
+        <div class="page-header">
+          <div class="page-title-group">
+            <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Caixas</span></div>
+            <h1 class="page-title">Caixas Documentais</h1>
+            <p class="page-subtitle">Caixas documentais indexadas no sistema</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="toast('Exportando…','info')">Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="table-toolbar-left">
+              <span class="table-toolbar-title">Lista de Caixas</span>
+              <div class="table-search">
+                <span class="table-search-icon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input id="caixasSearch" type="search" placeholder="Buscar por CB ID…" oninput="renderCaixasTable(1)" aria-label="Buscar caixas">
+              </div>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Tabela de caixas">
+              <thead>
+                <tr>
+                  <th>CB ID</th><th>Documentos</th><th>PDFs</th><th>Páginas</th><th>Clientes</th><th>Status</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="caixasTbody"></tbody>
+            </table>
+          </div>
+          <div id="caixasPagination"></div>
+        </div>
+      </div>
+
+      <!-- Detail view (injected by JS) -->
+      <div id="caixaDetailHeader"></div>
+      <div id="caixaDetailContent" style="display:none">
+        <div class="detail-tabs" id="caixaTabs">
+          <button class="detail-tab active" onclick="switchTab('caixaTabs','caixaTabDocs',this)">Documentos</button>
+          <button class="detail-tab" onclick="switchTab('caixaTabs','caixaTabTimeline',this)">Timeline</button>
+        </div>
+        <div id="caixaTabDocs" class="tab-panel active">
+          <div class="table-card">
+            <div class="table-toolbar">
+              <span class="table-toolbar-title">Documentos desta Caixa</span>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>SOS ID</th><th>Cliente</th><th>Status</th><th>Departamento</th></tr></thead>
+                <tbody id="caixaRelDocs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="caixaTabTimeline" class="tab-panel">
+          <div class="section-card">
+            <div class="section-card-header"><span class="section-card-title">Timeline E1–E6</span></div>
+            <div class="section-card-body" id="caixaTimeline"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: DOCUMENTOS
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-documentos" class="page" aria-label="Documentos">
+
+      <!-- List view -->
+      <div id="docsListView">
+        <div class="page-header">
+          <div class="page-title-group">
+            <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Documentos</span></div>
+            <h1 class="page-title">Documentos</h1>
+            <p class="page-subtitle">Documentos indexados no sistema</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary btn-sm" onclick="toast('Exportando…','info')">Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="table-toolbar-left">
+              <span class="table-toolbar-title">Lista de Documentos</span>
+              <div class="table-search">
+                <span class="table-search-icon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input id="docsSearch" type="search" placeholder="SOS ID, CPF, cliente…" oninput="renderDocumentosTable(1)" aria-label="Buscar documentos">
+              </div>
+              <select id="docsStatusFilter" class="filter-select" onchange="renderDocumentosTable(1)" aria-label="Filtrar por status">
+                <option value="">Todos os status</option>
+                <option>Arquivado</option>
+                <option>Em Processamento</option>
+                <option>Pendente</option>
+                <option>Com Erro</option>
+                <option>Cancelado</option>
+              </select>
+              <select id="docsDeptFilter" class="filter-select" onchange="renderDocumentosTable(1)" aria-label="Filtrar por departamento">
+                <option value="">Todos os departamentos</option>
+              </select>
+              <select id="docsCityFilter" class="filter-select" onchange="renderDocumentosTable(1)" aria-label="Filtrar por cidade">
+                <option value="">Todas as cidades</option>
+              </select>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Tabela de documentos">
+              <thead>
+                <tr><th>SOS ID</th><th>Cliente</th><th>Status</th><th>Departamento</th><th>Tipo</th><th>Etapa</th><th></th></tr>
+              </thead>
+              <tbody id="docsTbody"></tbody>
+            </table>
+          </div>
+          <div id="docsPagination"></div>
+        </div>
+      </div>
+
+      <!-- Detail view (injected by JS) -->
+      <div id="docDetailContent"></div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: ARQUIVOS
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-arquivos" class="page" aria-label="Arquivos">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Arquivos</span></div>
+          <h1 class="page-title">Arquivos</h1>
+          <p class="page-subtitle">Arquivos indexados (PDFs, JPGs, PNGs)</p>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <span class="table-toolbar-title">Grid de Arquivos</span>
+            <div class="table-search">
+              <span class="table-search-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input id="arquivosSearch" type="search" placeholder="Buscar arquivo…" oninput="renderArquivosGrid(1)" aria-label="Buscar arquivos">
+            </div>
+            <select id="arquivosTypeFilter" class="filter-select" onchange="renderArquivosGrid(1)" aria-label="Filtrar por tipo">
+              <option value="">Todos os tipos</option>
+              <option value="PDF">PDF</option>
+              <option value="IMG">Imagem</option>
+            </select>
+            <input id="arquivosDocFilter" type="search" placeholder="Filtrar por doc SOS…" class="filter-select" oninput="renderArquivosGrid(1)" aria-label="Filtrar por documento" style="max-width:160px">
+          </div>
+        </div>
+
+        <div style="padding:var(--space-5)">
+          <div id="arquivosGrid" class="files-grid"></div>
+        </div>
+        <div id="arquivosPagination"></div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: ANALYTICS
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-analytics" class="page" aria-label="Analytics">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Analytics</span></div>
+          <h1 class="page-title">Analytics</h1>
+          <p class="page-subtitle">Análises avançadas e distribuições de volume documental</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="toast('Exportando relatório analítico…','info')">Exportar</button>
+        </div>
+      </div>
+
+      <!-- Row 1 -->
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Documentos por Etapa (E1–E6)</div><div class="chart-subtitle">Distribuição no pipeline documental</div></div></div>
+          <div class="chart-body"><canvas id="chartEtapa"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Status dos Documentos</div><div class="chart-subtitle">Distribuição percentual</div></div></div>
+          <div class="chart-body"><canvas id="chartStatus2"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Evolução Anual</div><div class="chart-subtitle">Tendência de crescimento do acervo</div></div></div>
+          <div class="chart-body"><canvas id="chartAno2"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Clientes com Maior Volume</div><div class="chart-subtitle">Top 6 por número de documentos</div></div></div>
+          <div class="chart-body tall"><canvas id="chartClientes"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Caixas com Maior Volume</div><div class="chart-subtitle">Top 5 caixas por documentos</div></div></div>
+          <div class="chart-body tall"><canvas id="chartCaixasVol"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: LOGS
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-logs" class="page" aria-label="Logs do sistema">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Logs</span></div>
+          <h1 class="page-title">Logs do Sistema</h1>
+          <p class="page-subtitle">Registro completo de operações, erros e auditorias</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="toast('Exportando logs…','info')">Exportar</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <span class="table-toolbar-title">Registro de Logs</span>
+            <button id="logFilterALL"     class="btn btn-sm btn-primary"   onclick="renderLogsTable(1,'ALL')">Todos</button>
+            <button id="logFilterINFO"    class="btn btn-sm btn-secondary" onclick="renderLogsTable(1,'INFO')">INFO</button>
+            <button id="logFilterWARNING" class="btn btn-sm btn-secondary" onclick="renderLogsTable(1,'WARNING')">WARNING</button>
+            <button id="logFilterERROR"   class="btn btn-sm btn-secondary" onclick="renderLogsTable(1,'ERROR')">ERROR</button>
+            <button id="logFilterCRITICAL" class="btn btn-sm btn-secondary" onclick="renderLogsTable(1,'CRITICAL')">CRITICAL</button>
+          </div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" aria-label="Tabela de logs">
+            <thead>
+              <tr><th>Timestamp</th><th>Nível</th><th>Categoria</th><th>Mensagem</th><th>Componente</th><th>Usuário</th></tr>
+            </thead>
+            <tbody id="logsTbody"></tbody>
+          </table>
+        </div>
+        <div id="logsPagination"></div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: BUSCA GLOBAL
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-search" class="page" aria-label="Busca global">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>Busca</span></div>
+          <h1 class="page-title">Busca Global</h1>
+        </div>
+        <div class="page-actions">
+          <span id="searchCountBadge" class="badge badge-blue"></span>
+        </div>
+      </div>
+
+      <!-- Search input -->
+      <div style="position:relative;margin-bottom:var(--space-5)">
+        <span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--text-tertiary)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input id="searchPageInput" type="search"
+          style="width:100%;height:52px;padding:0 var(--space-5) 0 48px;font-size:16px;border-radius:var(--radius-lg);border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-family:var(--font-primary);outline:none;transition:all var(--transition-base);box-shadow:var(--shadow-sm)"
+          placeholder="Buscar por SOS ID, CB, CPF, cliente, cidade, departamento, status…"
+          oninput="Pages.search(this.value)"
+          aria-label="Busca global">
+      </div>
+
+      <!-- Results -->
+      <div id="searchResults"></div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         PAGE: IA ASSISTANT
+    ════════════════════════════════════════════════════════ -->
+    <section id="page-ai" class="page" aria-label="IA Assistant">
+      <div class="page-header">
+        <div class="page-title-group">
+          <div class="breadcrumb"><span>Dashboard</span><span class="breadcrumb-sep">/</span><span>IA</span></div>
+          <h1 class="page-title">IA Assistant</h1>
+          <p class="page-subtitle">Assistente consultivo com acesso somente leitura — powered by Gemini</p>
+        </div>
+        <div class="page-actions">
+          <span class="badge badge-gold">🔒 Read-Only</span>
+          <span class="badge badge-blue">Gemini 1.5 Pro</span>
+        </div>
+      </div>
+
+      <div class="ai-chat-container">
+        <div class="ai-chat-header">
+          <div class="ai-avatar">🤖</div>
+          <div>
+            <div style="font-weight:600;font-size:14px;color:var(--text-primary)">SOSdocs AI</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Assistente de Inteligência Documental · Gemini 1.5 Pro</div>
+          </div>
+          <div style="margin-left:auto">
+            <span class="badge badge-success">● Online</span>
+          </div>
+        </div>
+
+        <div id="chatMessages" class="ai-chat-messages" aria-live="polite" aria-label="Mensagens do chat"></div>
+
+        <div class="chat-suggestions" aria-label="Sugestões de perguntas">
+          <button class="chat-suggestion-chip" onclick="sendSuggestion('Quantos documentos existem no total?')">Quantos documentos existem?</button>
+          <button class="chat-suggestion-chip" onclick="sendSuggestion('Quais departamentos têm mais volume?')">Volume por departamento</button>
+          <button class="chat-suggestion-chip" onclick="sendSuggestion('Quais documentos apresentam erros?')">Documentos com erro</button>
+          <button class="chat-suggestion-chip" onclick="sendSuggestion('Qual a confiança média da IA?')">Confiança média IA</button>
+          <button class="chat-suggestion-chip" onclick="sendSuggestion('Quais caixas possuem mais documentos?')">Caixas com mais docs</button>
+        </div>
+
+        <div class="ai-chat-input-area">
+          <textarea id="aiInput" rows="1" placeholder="Pergunte sobre documentos, caixas, clientes, estatísticas…" aria-label="Mensagem para IA"></textarea>
+          <button class="btn btn-primary" onclick="sendAIMessage()" aria-label="Enviar mensagem">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main><!-- /app-main -->
+</div><!-- /app-shell -->
+
+<!-- ── FILE VIEWER MODAL ──────────────────────────────────────── -->
+<div id="fileModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fileModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="fileModalTitle">Visualizar Arquivo</span>
+      <button class="btn-icon" onclick="closeModal('fileModal')" aria-label="Fechar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="fileModalBody" class="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('fileModal')">Fechar</button>
+      <button class="btn btn-primary" onclick="toast('Download iniciado','success')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST CONTAINER ───────────────────────────────────────── -->
+<div id="toastContainer" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+<!-- Scripts -->
+<script src="charts.js"></script>
+<script src="app.js"></script>
+
+<!-- Handle caixa/doc detail view toggle -->
+<script>
+  // Patch Router.navigate to handle list/detail switching
+  const _origNavigate = Router.navigate.bind(Router);
+  Router.navigate = function(page, params = {}) {
+    // Caixas list/detail
+    if (page === 'caixas') {
+      const listView = document.getElementById('caixasListView');
+      const detailHeader = document.getElementById('caixaDetailHeader');
+      const detailContent = document.getElementById('caixaDetailContent');
+      if (params.id) {
+        if (listView) listView.style.display = 'none';
+        if (detailContent) detailContent.style.display = 'block';
+      } else {
+        if (listView) listView.style.display = 'block';
+        if (detailHeader) detailHeader.innerHTML = '';
+        if (detailContent) detailContent.style.display = 'none';
+      }
+    }
+    // Documentos list/detail
+    if (page === 'documentos') {
+      const listView = document.getElementById('docsListView');
+      const detail = document.getElementById('docDetailContent');
+      if (params.id) {
+        if (listView) listView.style.display = 'none';
+        if (detail) detail.style.display = 'block';
+      } else {
+        if (listView) listView.style.display = 'block';
+        if (detail) { detail.style.display = 'none'; detail.innerHTML = ''; }
+      }
+    }
+    _origNavigate(page, params);
+  };
+</script>
+
+</body>
+</html>
